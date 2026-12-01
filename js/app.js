@@ -46,7 +46,7 @@
     const view = document.getElementById('view');
     const tabbar = document.getElementById('tabbar');
     const routeKey = `${r.name}/${r.matchId || ''}/${r.tab || ''}`;
-    const scroll = routeKey === lastRouteKey ? view.scrollTop : 0;
+    const scroll = routeKey === lastRouteKey ? app.scrollTop : 0; // #app scrolls, under the glass bars
     lastRouteKey = routeKey;
 
     if (r.name === 'match') {
@@ -76,8 +76,14 @@
       app.classList.add('no-tabs');
     }
     view.dataset.view = r.name === 'match' ? r.tab : 'home';
-    view.scrollTop = scroll;
+    app.scrollTop = scroll;
+    updateScrolled();
   };
+
+  function updateScrolled() {
+    const app = document.getElementById('app');
+    app.classList.toggle('scrolled', app.scrollTop > 2);
+  }
 
   VB.renderTopbar = function () {
     const m = VB.currentMatch();
@@ -137,6 +143,7 @@
     VB.store.load();
     if (VB.isDemo && !VB.store.state.matches.length && VB.seedDemo) VB.seedDemo();
     VB.route = parseHash();
+    document.getElementById('app').addEventListener('scroll', updateScrolled, { passive: true });
     window.addEventListener('hashchange', () => {
       VB.ui.closeSheets();
       VB.route = parseHash();

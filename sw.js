@@ -2,7 +2,7 @@
  * "Stale-while-revalidate" strategy: serve the cached version right away and
  * download the new one in the background (visible on the next launch).
  * Remember to bump VERSION whenever you add, rename or change a file. */
-const VERSION = 'vbstats-v3';
+const VERSION = 'vbstats-v4';
 const ASSETS = [
   './',
   './index.html',
