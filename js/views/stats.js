@@ -114,7 +114,7 @@
 
       const data = VB.computeStats(m, ui.scope === 'all' ? null : ui.scope);
       const tab = TABS.find((x) => x.key === ui.tab) || TABS[0];
-      if (tab.key === 'sum') page.append(teamSummary(data));
+      if (tab.key === 'sum') page.append(...[ratingsCard(data), teamSummary(data)].filter(Boolean));
       page.append(table(tab, data));
       page.append(h('p', { class: 'muted small note' }, tabText(tab, 'legend'), ' ', t('stats.sortHint')));
 
@@ -122,6 +122,24 @@
       return page;
     },
   };
+
+  const ratingTier = (v) => (v >= 70 ? 'great' : v >= 55 ? 'good' : v >= 45 ? 'ok' : v >= 30 ? 'meh' : 'bad');
+  const byRating = (a, b) => b.d.rating - a.d.rating || a.name.localeCompare(b.name);
+
+  function ratingsCard(data) {
+    const rows = data.rows.filter((r) => r.d.actions > 0).sort(byRating);
+    if (!rows.length) return null;
+    const best = rows[0].d.rating;
+    return h('div', { class: 'card ratings' },
+      h('div', { class: 'ratings-head' }, t('stats.ratings')),
+      rows.map((r) => h('div', { class: 'rating-row rt-' + ratingTier(r.d.rating), 'data-pid': r.id },
+        h('span', { class: 'rating-name' },
+          h('span', null, r.name),
+          rows.length > 1 && r.d.rating === best ? h('span', { class: 'mvp' }, 'MVP') : null),
+        h('span', { class: 'rating-bar' }, h('span', { style: { width: r.d.rating + '%' } })),
+        h('span', { class: 'rating-val' }, String(r.d.rating)))),
+      h('p', { class: 'muted small ratings-note' }, t('stats.ratingsNote')));
+  }
 
   function teamSummary(data) {
     const team = data.team;
@@ -190,14 +208,14 @@
       t('share.sets', { won: `${sw.us}-${sw.them}`, scores }),
       '',
     ];
-    data.rows.filter((r) => r.d.actions > 0).sort((a, b) => b.d.plusMinus - a.d.plusMinus).forEach((r) => {
+    data.rows.filter((r) => r.d.actions > 0).sort(byRating).forEach((r) => {
       const d = r.d, c = r.c;
       const parts = [t('share.points', { pts: d.points, lost: d.lost, pm: signed(d.plusMinus) })];
       if (d.attTot) parts.push(t('share.attack', { kills: c.att.kill, total: d.attTot, pct: pct(d.killPct) }));
       if (d.recTot) parts.push(t('share.reception', { pct: pct(d.recPos) }));
       if (d.srvTot) parts.push(t('share.serve', { aces: c.srv.ace, n: c.srv.err }));
       if (c.set.assist) parts.push(t('share.assists', { n: c.set.assist }));
-      lines.push(t('share.player', { name: r.name, parts: parts.join(' | ') }));
+      lines.push(t('share.player', { name: r.name, rating: d.rating, parts: parts.join(' | ') }));
     });
     const team = data.team;
     lines.push('', t('share.won', { n: team.usActions + team.usOppErrors, opp: team.usOppErrors }));

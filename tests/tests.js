@@ -124,6 +124,23 @@
     eq(st.total.d.points, 4, 'team total of points won by players');
     eq(VB.computeStats(m, 0).rows.length, m.players.length, 'stats filtered by set');
 
+    // ------------------------------------------------ 4b. Player rating
+    const rate = (counts) => {
+      const c = VB.emptyCounters();
+      for (const id in counts) { const [cat, key] = id.split('.'); c[cat][key] = counts[id]; }
+      return VB.deriveStats(c).rating;
+    };
+    const weights = VB.RATING.weights;
+    eq(Object.keys(VB.ACTIONS).concat('set.assist').filter((id) => { const [cat, key] = id.split('.'); return typeof (weights[cat] || {})[key] !== 'number'; }), [], 'every action has a rating weight');
+    eq(rate({}), null, 'no action: no rating');
+    eq(rate({ 'srv.in': 10 }), 50, 'neutral actions only: 50');
+    const great = rate({ 'att.kill': 15, 'att.in': 5, 'srv.ace': 3, 'srv.in': 10, 'rec.r3': 8, 'def.ok': 6 });
+    const awful = rate({ 'att.err': 10, 'att.blk': 5, 'srv.err': 6, 'rec.r0': 5, 'def.err': 6, 'oth.err': 3 });
+    ok(great >= 85 && great <= 100 && awful >= 0 && awful <= 15, `great game ${great}/100, awful game ${awful}/100`);
+    ok(rate({ 'srv.ace': 1 }) < rate({ 'srv.ace': 5 }), 'a single good action stays close to 50');
+    ok(rate({ 'att.kill': 5, 'att.err': 1 }) < rate({ 'att.kill': 5 }), 'an error lowers the rating');
+    ok(row(tom).d.rating > 50, 'an assist raises the setter’s rating');
+
     // ------------------------------------------------ 5. End of set / match
     while (VB.score(s1).us < 24) VB.recordPoint(m, 'us');
     while (VB.score(s1).them < 24) VB.recordPoint(m, 'them');
@@ -239,6 +256,10 @@
     // ------------------------------------------------ 9. UI: stats, players, home
     show(m2, 'stats');
     ok($$('.stats-table tbody tr').length >= 3, 'stats table displayed');
+    const ratingRows = $$('.ratings .rating-row');
+    const ratingValues = ratingRows.map((r) => Number(r.querySelector('.rating-val').textContent));
+    ok(ratingRows.length >= 3 && ratingValues.every((v, i) => i === 0 || v <= ratingValues[i - 1]), `ratings card sorted: ${ratingValues.join(', ')}`);
+    ok(!!ratingRows[0].querySelector('.mvp'), 'MVP on the best rated player');
     $('.chip[data-tab="att"]').click();
     ok(/Kill %/.test($('.stats-table thead').textContent), 'Attack tab');
     $('.stats-table th[data-col="kill"]').click();
