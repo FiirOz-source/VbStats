@@ -208,6 +208,8 @@
       noActions: 'Aucune action enregistrée',
       copied: 'Résumé copié dans le presse-papiers',
       summaryTitle: 'Résumé du match',
+      ratings: 'Notes des joueurs',
+      ratingsNote: 'Note sur 100 calculée à partir de chaque action : les aces, points d’attaque, contres, bonnes réceptions et défenses la font monter, les fautes et attaques contrées la font baisser. 50 = un match moyen.',
       tabs: {
         sum: {
           label: 'Résumé',
@@ -243,7 +245,7 @@
     },
     share: {
       sets: 'Sets : {won} ({scores})',
-      player: '• {name} : {parts}',
+      player: '• {name} ({rating}/100) : {parts}',
       points: '{pts} pts, {lost} perdus ({pm})',
       attack: 'att {kills}/{total} ({pct})',
       reception: 'réc {pct} pos.',

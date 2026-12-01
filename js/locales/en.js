@@ -208,6 +208,8 @@
       noActions: 'No actions recorded',
       copied: 'Summary copied to clipboard',
       summaryTitle: 'Match summary',
+      ratings: 'Player ratings',
+      ratingsNote: 'Rating out of 100 based on every action: aces, kills, blocks, good receptions and digs raise it, errors and blocked attacks lower it. 50 = an average game.',
       tabs: {
         sum: {
           label: 'Summary',
@@ -243,7 +245,7 @@
     },
     share: {
       sets: 'Sets: {won} ({scores})',
-      player: '• {name}: {parts}',
+      player: '• {name} ({rating}/100): {parts}',
       points: '{pts} pts, {lost} lost ({pm})',
       attack: 'att {kills}/{total} ({pct})',
       reception: 'rec {pct} pos.',

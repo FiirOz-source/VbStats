@@ -19,6 +19,31 @@
 
   const ratio = (a, b) => (b ? a / b : null);
 
+  // Player rating out of 100. Each action is worth a weight in points (+1 ≈ a point won, −1 ≈ a point given away).
+  // Weights are chosen so that an average action of each category is worth about 0: a receiver or a setter
+  // is not rated lower than an attacker just because they score less often.
+  VB.RATING = {
+    weights: {
+      srv: { ace: 1, in: 0, err: -1 },
+      rec: { r3: 0.5, r2: 0.2, r1: -0.3, r0: -1 },
+      set: { assist: 0.4, good: 0.05, bad: -0.3, err: -1 },
+      att: { kill: 0.8, in: -0.1, blk: -0.8, err: -1 },
+      blk: { pt: 1, touch: 0.3, err: -1 },
+      def: { ok: 0.4, err: -0.5 },
+      oth: { err: -1 },
+    },
+    prior: 10, // neutral actions added to every player, so that a handful of actions keeps the rating near 50
+    scale: 0.25, // average value per action that gives 88/100 (and 12/100 when negative)
+  };
+
+  function rating(c, actions) {
+    if (!actions) return null;
+    const { weights, prior, scale } = VB.RATING;
+    let value = 0;
+    for (const cat in weights) for (const k in weights[cat]) value += c[cat][k] * weights[cat][k];
+    return Math.round(50 + 50 * Math.tanh(value / (actions + prior) / scale));
+  }
+
   function derive(c) {
     const srvTot = c.srv.ace + c.srv.in + c.srv.err;
     const recTot = c.rec.r3 + c.rec.r2 + c.rec.r1 + c.rec.r0;
@@ -28,6 +53,7 @@
     const defTot = c.def.ok + c.def.err;
     const points = c.srv.ace + c.att.kill + c.blk.pt;
     const lost = c.srv.err + c.rec.r0 + c.set.err + c.att.blk + c.att.err + c.blk.err + c.def.err + c.oth.err;
+    const actions = srvTot + recTot + attTot + setTot + blkTot + defTot + c.oth.err;
     return {
       srvTot,
       srvPct: ratio(c.srv.ace + c.srv.in, srvTot),
@@ -47,7 +73,8 @@
       points,
       lost,
       plusMinus: points - lost,
-      actions: srvTot + recTot + attTot + setTot + blkTot + defTot + c.oth.err,
+      actions,
+      rating: rating(c, actions),
     };
   }
 
@@ -90,4 +117,5 @@
   };
 
   VB.deriveStats = derive;
+  VB.emptyCounters = zero;
 })();
